@@ -30,6 +30,8 @@ type TranscriptionJob struct {
 	Jid          string    `json:"jid,omitempty"`
 	MessageID    string    `json:"message_id,omitempty"`
 	ViaAgent     bool      `json:"via_agent,omitempty"`
+	// Platform is the platform the video came from ("tiktok" or "instagram")
+	Platform string `json:"platform,omitempty"`
 }
 
 // Kind implements queue.BackgroundJob and river.JobArgs.

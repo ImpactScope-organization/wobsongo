@@ -42,7 +42,10 @@ func NewInfluencerService(
 	}
 }
 
-const tiktokPlatform = "tiktok"
+const (
+	tiktokPlatform    = "tiktok"
+	instagramPlatform = "instagram"
+)
 
 // InfluencerMonitorResult summarizes one influencer's check-for-new-videos run.
 type InfluencerMonitorResult struct {

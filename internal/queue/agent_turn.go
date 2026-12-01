@@ -31,6 +31,10 @@ type AgentTurnJob struct {
 
 	// Format is how the user message reached the system.
 	Format string `json:"format,omitempty"`
+
+	// Platform is the platform of the video behind a system-triggered
+	// continuation turn. Empty means TikTok.
+	Platform string `json:"platform,omitempty"`
 }
 
 // CurrentTurnInput returns whichever of UserText/SystemNote is set for this turn

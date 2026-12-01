@@ -29,12 +29,18 @@ type Dispatcher struct {
 func NewDispatcher(apiToken, tiktokActorID, igActorID string) *Dispatcher {
 	return &Dispatcher{
 		apiToken:      apiToken,
-		tiktokActorID: tiktokActorID,
-		igActorID:     igActorID,
+		tiktokActorID: actorPathID(tiktokActorID),
+		igActorID:     actorPathID(igActorID),
 		httpClient: &http.Client{
 			Timeout: 10 * time.Second,
 		},
 	}
+}
+
+// actorPathID turns "user/actor" into the "user~actor" form that Apify
+// expects inside a URL path. IDs already in that form are returned unchanged.
+func actorPathID(id string) string {
+	return strings.ReplaceAll(id, "/", "~")
 }
 
 // tiktokApifyInput defines the strict payload for clockworks/tiktok-scraper.
@@ -46,9 +52,12 @@ type tiktokApifyInput struct {
 	ShouldDownloadSlideshowImages bool     `json:"shouldDownloadSlideshowImages"`
 }
 
-// igApifyInput defines the strict payload for the legacy Instagram scraper.
+// igApifyInput defines the payload for apify/instagram-scraper, scraping
+// one Reel by its URL.
 type igApifyInput struct {
-	Link string `json:"link"`
+	DirectURLs   []string `json:"directUrls"`
+	ResultsType  string   `json:"resultsType"`
+	ResultsLimit int      `json:"resultsLimit"`
 }
 
 // apifyWebhook is the internal strict DTO for the Apify webhook configuration.
@@ -83,11 +92,16 @@ func (d *Dispatcher) TriggerAudioExtraction(ctx context.Context, req dto.Extract
 		}
 
 	case strings.Contains(req.TargetURL, "instagram.com"):
+		if d.igActorID == "" {
+			return errors.New("instagram actor id is not configured (APIFY_IG_ACTOR_ID)")
+		}
 		actorID = d.igActorID
 
 		// Setup input specifically for Instagram Scraper
 		input := igApifyInput{
-			Link: req.TargetURL,
+			DirectURLs:   []string{req.TargetURL},
+			ResultsType:  "reels",
+			ResultsLimit: 1,
 		}
 
 		payloadBytes, err = json.Marshal(input)

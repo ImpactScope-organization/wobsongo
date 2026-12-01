@@ -121,6 +121,7 @@ func (w *TranscriptionWorker) dispatchFollowUp(
 		note := "The video transcript is ready:\n\n" + transcript
 		if err := w.conversationService.EnqueueAgentTurn(ctx, queue.AgentTurnJob{
 			JID: args.Jid, ExtractionID: args.ExtractionID, SystemNote: note,
+			Platform: args.Platform,
 		}); err != nil {
 			err = fmt.Errorf("failed to enqueue agent turn continuation: %w", err)
 			internal.NotifyBotFailed(
@@ -140,6 +141,7 @@ func (w *TranscriptionWorker) dispatchFollowUp(
 			Text:         transcript,
 			JID:          args.Jid,
 			MessageID:    args.MessageID,
+			Platform:     args.Platform,
 		}); err != nil {
 			err = fmt.Errorf("failed to enqueue claim check: %w", err)
 			internal.NotifyBotFailed(

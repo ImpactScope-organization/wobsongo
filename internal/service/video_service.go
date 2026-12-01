@@ -14,6 +14,10 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+// ErrNoInstagramVideo is returned when an Instagram dataset holds no Reel
+// that can be transcribed (deleted, private or not a video).
+var ErrNoInstagramVideo = errors.New("no usable instagram reel in dataset")
+
 type VideoService struct {
 	videoRepo data.VideoRepoer
 }
@@ -57,35 +61,24 @@ func (s *VideoService) ProcessAndSaveApifyItems(
 			ThumbnailURL:     item.VideoMetadata.CoverUrl,
 			LocationCreated:  item.LocationCreated,
 			VideoCreatedAt:   item.CreateTimeISO,
-			VideoType:        "tiktok",
+			VideoType:        tiktokPlatform,
 			Hashtags:         extractedHashtags,
 		}
 
-		// Wrap the database insert and River queue operations in a single transaction.
-		err := s.videoRepo.WithTx(ctx, func(txRepo data.VideoRepoer) error {
-			// Save the video metadata to the videos table.
-			if err := txRepo.CreateVideos(ctx, videoData); err != nil {
-				return fmt.Errorf("failed to save video: %w", err)
+		// Enqueue a transcription job only if a media download URL is available.
+		var job *queue.TranscriptionJob
+		if len(item.MediaUrls) > 0 {
+			job = &queue.TranscriptionJob{
+				ExtractionID: extractionID,
+				DownloadURL:  item.MediaUrls[0],
+				Jid:          jid,
+				MessageID:    messageID,
+				ViaAgent:     viaAgent,
+				Platform:     model.ClaimPlatformTikTok,
 			}
+		}
 
-			// Enqueue a transcription job if a media download URL is available.
-			if len(item.MediaUrls) > 0 {
-				payload := queue.TranscriptionJob{
-					ExtractionID: extractionID,
-					VideoID:      videoData.ID,
-					DownloadURL:  item.MediaUrls[0],
-					Jid:          jid,
-					MessageID:    messageID,
-					ViaAgent:     viaAgent,
-				}
-				if err := txRepo.EnqueueTranscriptionJob(ctx, payload); err != nil {
-					return fmt.Errorf("failed to enqueue transcription job: %w", err)
-				}
-			}
-
-			return nil
-		})
-		if err != nil {
+		if err := s.saveVideo(ctx, videoData, job); err != nil {
 			log.Printf("Transaction failed for video %s: %v", item.SubmittedVideoURL, err)
 			errs = append(errs, fmt.Errorf("video %s: %w", item.SubmittedVideoURL, err))
 			continue
@@ -99,6 +92,128 @@ func (s *VideoService) ProcessAndSaveApifyItems(
 	}
 
 	return errors.Join(errs...)
+}
+
+// ProcessAndSaveInstagramItems saves the Reels of an Apify Instagram dataset
+// and enqueues their transcription. Items that are not a transcribable Reel
+// are skipped; ErrNoInstagramVideo is returned when none was usable.
+func (s *VideoService) ProcessAndSaveInstagramItems(
+	ctx context.Context,
+	items []dto.ApifyInstagramItem,
+	extractionID string,
+	jid string,
+	messageID string,
+	viaAgent bool,
+) error {
+	var errs []error
+	saved := 0
+
+	for i := range items {
+		item := &items[i]
+
+		videoData, mediaURL, err := instagramItemToVideo(item)
+		if err != nil {
+			log.Printf("Skipping instagram item %q: %v", item.ShortCode, err)
+			continue
+		}
+
+		job := &queue.TranscriptionJob{
+			ExtractionID: extractionID,
+			DownloadURL:  mediaURL,
+			Jid:          jid,
+			MessageID:    messageID,
+			ViaAgent:     viaAgent,
+			Platform:     model.ClaimPlatformInstagram,
+		}
+
+		if err := s.saveVideo(ctx, videoData, job); err != nil {
+			log.Printf("Transaction failed for video %s: %v", videoData.VideoURL, err)
+			errs = append(errs, fmt.Errorf("video %s: %w", videoData.VideoURL, err))
+			continue
+		}
+		saved++
+
+		log.Printf(
+			"Successfully saved instagram reel and enqueued job. UUID: %s | URL: %s",
+			videoData.ID,
+			videoData.VideoURL,
+		)
+	}
+
+	if len(errs) > 0 {
+		return errors.Join(errs...)
+	}
+	if saved == 0 {
+		return ErrNoInstagramVideo
+	}
+	return nil
+}
+
+// instagramItemToVideo converts an Apify Instagram item into a video record
+// and the media URL to transcribe. It fails for items that are not a Reel
+// with media.
+func instagramItemToVideo(item *dto.ApifyInstagramItem) (*model.Video, string, error) {
+	if item.Type != "Video" {
+		return nil, "", fmt.Errorf("item type %q is not a video", item.Type)
+	}
+	if item.OwnerUsername == "" {
+		return nil, "", errors.New("item has no owner username")
+	}
+
+	// The audio-only track is enough for transcription and lighter to fetch.
+	mediaURL := item.AudioURL
+	if mediaURL == "" {
+		mediaURL = item.VideoURL
+	}
+	if mediaURL == "" {
+		return nil, "", errors.New("item has no audio or video url")
+	}
+
+	// InputURL is the canonical URL sent to the actor, so it matches the
+	// cache lookup in ApifyService.TriggerExtraction.
+	videoURL := item.InputURL
+	if videoURL == "" {
+		return nil, "", errors.New("item has no input url")
+	}
+
+	return &model.Video{
+		VideoURL:         videoURL,
+		AuthorUsername:   item.OwnerUsername,
+		AuthorProfileURL: "https://www.instagram.com/" + item.OwnerUsername + "/",
+		Caption:          item.Caption,
+		PlayCount:        max(item.VideoPlayCount, 0),
+		LikeCount:        max(item.LikesCount, 0), // -1 when likes are hidden
+		// The cover link expires after a few days.
+		ThumbnailURL:   item.DisplayURL,
+		VideoCreatedAt: item.Timestamp,
+		VideoType:      instagramPlatform,
+		Hashtags:       item.Hashtags,
+	}, mediaURL, nil
+}
+
+// saveVideo stores the video and, when a job is given, enqueues its
+// transcription in the same transaction.
+func (s *VideoService) saveVideo(
+	ctx context.Context,
+	video *model.Video,
+	job *queue.TranscriptionJob,
+) error {
+	return s.videoRepo.WithTx(ctx, func(txRepo data.VideoRepoer) error {
+		if err := txRepo.CreateVideos(ctx, video); err != nil {
+			return fmt.Errorf("failed to save video: %w", err)
+		}
+
+		if job == nil {
+			return nil
+		}
+
+		job.VideoID = video.ID
+		if err := txRepo.EnqueueTranscriptionJob(ctx, *job); err != nil {
+			return fmt.Errorf("failed to enqueue transcription job: %w", err)
+		}
+
+		return nil
+	})
 }
 
 // UpdateVideoTranscription updates the transcription text for a video by its ID.

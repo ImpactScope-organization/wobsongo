@@ -10,11 +10,14 @@ import (
 // User-facing progress messages shown while a job is running — French,
 // informal "tu" register (WobSongo_Response_Logic_Heuristics_v2.md §5).
 const (
-	MsgCheckingClaim = "🔍 Je vérifie l'information..."
-	MsgThinking      = "💬 Je réfléchis..."
-	MsgCheckingVideo = "⏳ Un instant, je vérifie ça pour toi..."
-	MsgTranscribing  = "📝 La vidéo est en cours de transcription..."
-	MsgEmptyAnswer   = "Désolé, je n'ai pas pu vérifier cela pour le moment. Peux-tu reformuler ta question ?"
+	MsgCheckingClaim        = "🔍 Je vérifie l'information..."
+	MsgThinking             = "💬 Je réfléchis..."
+	MsgCheckingVideo        = "⏳ Un instant, je vérifie ça pour toi..."
+	MsgTranscribing         = "📝 La vidéo est en cours de transcription..."
+	MsgEmptyAnswer          = "Désolé, je n'ai pas pu vérifier cela pour le moment. Peux-tu reformuler ta question ?"
+	MsgNotInstagramReel     = "Ce lien Instagram ne pointe pas vers un Reel. Envoie-moi le lien d'un Reel Instagram (il contient /reel/) pour que je vérifie la vidéo."
+	MsgUnsupportedVideoLink = "Désolé, je peux seulement traiter les liens de vidéos TikTok " +
+		"et de Reels Instagram. Envoie-moi un de ces liens si tu veux que je vérifie la vidéo."
 )
 
 // notifyBotFailed sends a failed NotifyExtractDone callback to the bot.

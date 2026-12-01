@@ -58,6 +58,7 @@ export const PLATFORM_LABEL: Record<Platform, string> = localized({
 	whatsapp: m.label_platform_whatsapp_bot,
 	facebook: () => 'Facebook',
 	tiktok: () => 'TikTok',
+	instagram: () => 'Instagram',
 	x: () => 'X',
 	other: m.label_platform_other
 });
@@ -82,6 +83,7 @@ export const PLATFORM_SHORT_LABEL: Record<Platform, string> = localized({
 	whatsapp: () => 'WhatsApp',
 	facebook: () => 'Facebook',
 	tiktok: () => 'TikTok',
+	instagram: () => 'Instagram',
 	x: () => 'X',
 	other: m.label_platform_other
 });

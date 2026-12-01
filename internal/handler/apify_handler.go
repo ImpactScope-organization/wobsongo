@@ -95,6 +95,7 @@ func (h *ApifyHandler) webhookHandler(c echo.Context) error {
 	jid := c.QueryParam("jid")
 	messageID := c.QueryParam("messageId")
 	viaAgent := c.QueryParam("viaAgent") == "true"
+	platform := c.QueryParam("platform")
 
 	payload := new(dto.ApifyWebhookPayload)
 	if err := c.Bind(payload); err != nil {
@@ -119,6 +120,7 @@ func (h *ApifyHandler) webhookHandler(c echo.Context) error {
 		jid,
 		messageID,
 		viaAgent,
+		platform,
 	)
 	if err != nil {
 		return &model.APIError{

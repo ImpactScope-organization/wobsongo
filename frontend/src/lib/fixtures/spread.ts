@@ -31,7 +31,14 @@ export const platformWeeks: WeeklyCounts<Platform>[] = [
 	[46, 27, 19, 5, 3]
 ].map(([whatsapp, facebook, tiktok, x, other], index) => ({
 	weekStart: week(index),
-	counts: { whatsapp, facebook, tiktok, x, other }
+	counts: {
+		whatsapp,
+		facebook,
+		tiktok,
+		instagram: 0,
+		x,
+		other
+	}
 }));
 
 export const formatWeeks: WeeklyCounts<MessageFormat>[] = [

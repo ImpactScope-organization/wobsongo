@@ -23,7 +23,7 @@
 <span
 	data-status={status}
 	class={cn(
-		'inline-flex items-center justify-center rounded-full border px-2.5 py-1 text-[0.71875rem] font-medium whitespace-nowrap',
+		'inline-flex items-center justify-center rounded-full border px-2.5 py-1 text-center text-[0.71875rem] leading-tight font-medium break-words whitespace-normal',
 		TONE[status],
 		className
 	)}

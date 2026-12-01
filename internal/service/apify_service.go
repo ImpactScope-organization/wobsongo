@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/impactscope-organization/wobsongo/external"
 	"github.com/impactscope-organization/wobsongo/internal"
 	"github.com/impactscope-organization/wobsongo/internal/data"
 	"github.com/impactscope-organization/wobsongo/internal/dto"
@@ -19,6 +20,9 @@ import (
 )
 
 const (
+	// componentApifyService is the name used in logs and bot notifications.
+	componentApifyService = "ApifyService"
+
 	// apifyEventRunSucceeded represents the expected webhook event type for a successfully completed actor run.
 	apifyEventRunSucceeded = "ACTOR.RUN.SUCCEEDED"
 
@@ -37,6 +41,7 @@ type ApifyService struct {
 	videoRepo      data.VideoRepoer
 	videoService   *VideoService
 	httpClient     data.HTTPClient
+	botClient      *external.BotClient
 	apifyToken     string
 	baseWebhookURL string
 }
@@ -47,6 +52,7 @@ func NewApifyService(
 	videoRepo data.VideoRepoer,
 	videoService *VideoService,
 	httpClient data.HTTPClient,
+	botClient *external.BotClient,
 	apifyToken string,
 	baseWebhookURL string,
 ) *ApifyService {
@@ -55,6 +61,7 @@ func NewApifyService(
 		videoRepo:      videoRepo,
 		videoService:   videoService,
 		httpClient:     httpClient,
+		botClient:      botClient,
 		apifyToken:     apifyToken,
 		baseWebhookURL: baseWebhookURL,
 	}
@@ -241,15 +248,19 @@ func (s *ApifyService) processInstagramDataset(
 		messageID,
 		viaAgent,
 	)
-	if errors.Is(err, ErrNoInstagramVideo) {
-		log.Printf(
-			"[ApifyWebhook] extraction %s: dataset %s has no usable instagram reel",
-			extractionID,
-			datasetID,
-		)
-		return datasetID, nil
-	}
 	if err != nil {
+		if errors.Is(err, ErrNoInstagramVideo) {
+			err = fmt.Errorf("dataset %s: %w", datasetID, err)
+			internal.NotifyBotFailed(
+				ctx,
+				s.botClient,
+				componentApifyService,
+				extractionID,
+				err,
+				internal.MsgInstagramReelUnavailable,
+			)
+			return datasetID, nil
+		}
 		return "", fmt.Errorf("failed to save instagram items to database: %w", err)
 	}
 

@@ -91,6 +91,12 @@ func TestParseVideoLink(t *testing.T) {
 			raw:     "hello",
 			wantErr: ErrUnsupportedVideoLink,
 		},
+		{
+			name:         "instagram share link without trailing slash",
+			raw:          "https://instagram.com/share/reel/BAbc_12",
+			wantPlatform: instagramPlatform,
+			wantURL:      "https://www.instagram.com/share/reel/BAbc_12/",
+		},
 	}
 
 	for _, tt := range tests {

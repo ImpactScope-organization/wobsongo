@@ -154,12 +154,19 @@ func NewHandlers(repos *Repos) *Handlers {
 	// Initialize Apify services and handlers
 	videoService := service.NewVideoService(repos.VideoRepo)
 
+	botClient := external.NewBotClient(
+		config.BotBaseURL,
+		config.BotCallbackPSK,
+		config.BotExtractPSK,
+	)
+
 	scheme := config.APISchemes()[0]
 	apifyService := service.NewApifyService(
 		repos.ApifyRepo,
 		repos.VideoRepo,
 		videoService,
 		http.DefaultClient,
+		botClient,
 		config.ApifyConfig.Token,
 		scheme+"://"+config.APIHost,
 	)
@@ -200,11 +207,6 @@ func NewHandlers(repos *Repos) *Handlers {
 	if err != nil {
 		panic(fmt.Errorf("failed to load agent LLM config: %w", err))
 	}
-	botClient := external.NewBotClient(
-		config.BotBaseURL,
-		config.BotCallbackPSK,
-		config.BotExtractPSK,
-	)
 	conversationService := service.NewConversationService(repos.ConversationRepo)
 	conversationHandler := NewConversationHandler(conversationService)
 	agentService, err := service.NewAgentService(

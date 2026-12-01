@@ -61,17 +61,17 @@ func parseVideoLink(raw string) (videoLink, error) {
 }
 
 func parseInstagramLink(u *url.URL) (videoLink, error) {
-	if m := instagramReelPathRegex.FindStringSubmatch(u.Path); m != nil {
-		return videoLink{
-			platform: instagramPlatform,
-			url:      "https://www.instagram.com/reel/" + m[1] + "/",
-		}, nil
-	}
-
 	if m := instagramSharePathRegex.FindStringSubmatch(u.Path); m != nil {
 		return videoLink{
 			platform: instagramPlatform,
 			url:      "https://www.instagram.com/share/reel/" + m[1] + "/",
+		}, nil
+	}
+
+	if m := instagramReelPathRegex.FindStringSubmatch(u.Path); m != nil {
+		return videoLink{
+			platform: instagramPlatform,
+			url:      "https://www.instagram.com/reel/" + m[1] + "/",
 		}, nil
 	}
 

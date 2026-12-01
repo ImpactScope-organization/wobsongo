@@ -365,10 +365,10 @@ describe('API overview repo', () => {
 			]);
 		});
 
-		it('counts a platform the dashboard has no slice for as other, and sums them', async () => {
+		it('counts platforms the dashboard has no slice for as other, and sums them', async () => {
 			expect(
 				await countsOf([
-					{ platform: 'instagram', claims: 3 },
+					{ platform: 'threads', claims: 3 },
 					{ platform: 'myspace', claims: 2 }
 				])
 			).toEqual([{ platform: 'other', count: 5 }]);
@@ -397,10 +397,12 @@ describe('API overview repo', () => {
 			const counts = await countsOf([
 				{ platform: 'other', claims: 9 },
 				{ platform: 'x', claims: 8 },
-				{ platform: 'tiktok', claims: 7 },
-				{ platform: 'facebook', claims: 6 },
-				{ platform: 'whatsapp', claims: 5 }
+				{ platform: 'instagram', claims: 7 },
+				{ platform: 'tiktok', claims: 6 },
+				{ platform: 'facebook', claims: 5 },
+				{ platform: 'whatsapp', claims: 4 }
 			]);
+
 			expect(counts.map((item) => item.platform)).toEqual([...PLATFORMS]);
 		});
 

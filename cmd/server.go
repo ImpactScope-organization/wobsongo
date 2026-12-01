@@ -279,6 +279,7 @@ var serveCmd = &cobra.Command{
 			agentVideoRepo,
 			agentVideoService,
 			http.DefaultClient,
+			botClient,
 			config.ApifyConfig.Token,
 			config.APISchemes()[0]+"://"+config.APIHost,
 		)

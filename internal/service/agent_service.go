@@ -20,9 +20,13 @@ import (
 )
 
 var (
-	bareURLRegex     = regexp.MustCompile(`^\s*(https?://(www\.)?(vt\.)?tiktok\.com/\S+)\s*$`)
-	embeddedURLRegex = regexp.MustCompile(`https?://(www\.)?(vt\.)?tiktok\.com/\S+`)
-	anyURLRegex      = regexp.MustCompile(`https?://\S+`)
+	bareURLRegex = regexp.MustCompile(
+		`^\s*(https?://(?:(?:www\.)?(?:vt\.)?tiktok\.com|(?:www\.|m\.)?instagram\.com)/\S+)\s*$`,
+	)
+	embeddedURLRegex = regexp.MustCompile(
+		`https?://(?:(?:www\.)?(?:vt\.)?tiktok\.com|(?:www\.|m\.)?instagram\.com)/\S+`,
+	)
+	anyURLRegex = regexp.MustCompile(`https?://\S+`)
 )
 
 const (
@@ -260,7 +264,8 @@ func (s *AgentService) answerTurn(
 }
 
 // HandleInboundMessage processes inbound WhatsApp messages, routing
-// TikTok URLs to the extraction pipeline and all other messages to the agent.
+// TikTok and Instagram Reel URLs to the extraction pipeline and all other
+// messages to the agent.
 func (s *AgentService) HandleInboundMessage(
 	ctx context.Context,
 	jid, text string,
@@ -276,30 +281,15 @@ func (s *AgentService) HandleInboundMessage(
 	}
 
 	if match := bareURLRegex.FindStringSubmatch(text); match != nil {
-		resp, err := s.apifyService.TriggerExtraction(
-			ctx,
-			match[1],
-			"",
-			jid,
-			messageID.String(),
-			false,
-		)
-		if err != nil {
-			return nil, fmt.Errorf("failed to trigger fast-path extraction: %w", err)
-		}
-		return &dto.AgentInboundResponse{Status: resp.Status, JobID: resp.JobID}, nil
+		return s.triggerVideoExtraction(ctx, jid, messageID, match[1], false)
 	}
 
-	if url := embeddedURLRegex.FindString(text); url != "" {
-		resp, err := s.apifyService.TriggerExtraction(ctx, url, "", jid, messageID.String(), true)
-		if err != nil {
-			return nil, fmt.Errorf("failed to trigger video extraction: %w", err)
-		}
-		return &dto.AgentInboundResponse{Status: resp.Status, JobID: resp.JobID}, nil
+	if link := embeddedURLRegex.FindString(text); link != "" {
+		return s.triggerVideoExtraction(ctx, jid, messageID, link, true)
 	}
 
 	if anyURLRegex.MatchString(text) {
-		rejectMsg := "Désolé, je peux seulement traiter des liens vidéo TikTok pour l'instant. Envoie-moi un lien TikTok si tu veux que je vérifie la vidéo."
+		rejectMsg := internal.MsgUnsupportedVideoLink
 		if err := s.conversationRepo.AppendMessage(
 			ctx, jid, model.ConversationRoleAssistant, rejectMsg,
 		); err != nil {
@@ -319,6 +309,38 @@ func (s *AgentService) HandleInboundMessage(
 	}
 
 	return &dto.AgentInboundResponse{Status: dto.StatusProcessing, JobID: extractionID}, nil
+}
+
+// triggerVideoExtraction starts the extraction of a TikTok or Instagram
+// video link. A link the pipeline rejects is answered right away, and the
+// explanation is stored in the conversation history.
+func (s *AgentService) triggerVideoExtraction(
+	ctx context.Context,
+	jid string,
+	messageID uuid.UUID,
+	link string,
+	viaAgent bool,
+) (*dto.AgentInboundResponse, error) {
+	resp, err := s.apifyService.TriggerExtraction(
+		ctx, link, "", jid, messageID.String(), viaAgent,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("failed to trigger video extraction: %w", err)
+	}
+
+	if resp.Status == dto.StatusRejected {
+		if err := s.conversationRepo.AppendMessage(
+			ctx, jid, model.ConversationRoleAssistant, resp.Error,
+		); err != nil {
+			log.Printf("[AgentService] failed to store rejection reply for jid=%s: %v", jid, err)
+		}
+		return &dto.AgentInboundResponse{
+			Status:  dto.StatusRejected,
+			Message: resp.Error,
+		}, nil
+	}
+
+	return &dto.AgentInboundResponse{Status: resp.Status, JobID: resp.JobID}, nil
 }
 
 // RunTurn processes a single AgentTurnJob by loading conversation history,
@@ -398,13 +420,18 @@ func (s *AgentService) runVideoContinuation(
 	internal.NotifyBotProgress(ctx, s.botClient, componentAgentService, job.ExtractionID,
 		internal.MsgCheckingClaim)
 
+	platform := job.Platform
+	if platform == "" {
+		platform = model.ClaimPlatformTikTok
+	}
+
 	settings := s.loadBotSettings(ctx, job.JID)
 	result, err := s.claimService.CheckClaim(ctx, &dto.CheckClaimDTO{
 		Text:   job.SystemNote,
 		Length: string(settings.Length),
 		Tone:   string(settings.Tone),
 		Source: dto.NewClaimSource(
-			model.ClaimPlatformTikTok,
+			platform,
 			originalMessageID,
 			string(model.ClaimFormatVideo),
 		),

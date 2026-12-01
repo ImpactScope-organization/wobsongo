@@ -65,7 +65,7 @@
 						</div>
 					</div>
 
-					<div class="ml-auto flex items-center gap-[1.125rem]">
+					<div class="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-[1.125rem]">
 						<Sparkline
 							values={narrative.trend}
 							tone={spiking ? 'signal' : 'muted'}
@@ -86,7 +86,7 @@
 								>
 							</div>
 						</div>
-						<ReviewStatusBadge status={narrative.status} class="w-28" />
+						<ReviewStatusBadge status={narrative.status} class="w-fit max-w-full min-w-28" />
 					</div>
 				</div>
 			</li>

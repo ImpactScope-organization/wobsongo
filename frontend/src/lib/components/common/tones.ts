@@ -18,6 +18,7 @@ export const PLATFORM_TONE: Record<Platform, Tone> = {
 	whatsapp: { bar: 'bg-platform-whatsapp text-white', swatch: 'bg-platform-whatsapp' },
 	facebook: { bar: 'bg-platform-facebook text-white', swatch: 'bg-platform-facebook' },
 	tiktok: { bar: 'bg-platform-tiktok text-white', swatch: 'bg-platform-tiktok' },
+	instagram: { bar: 'bg-platform-instagram text-white', swatch: 'bg-platform-instagram' },
 	x: { bar: 'bg-platform-x text-white', swatch: 'bg-platform-x' },
 	other: { bar: 'bg-platform-other text-foreground', swatch: 'bg-platform-other' }
 };

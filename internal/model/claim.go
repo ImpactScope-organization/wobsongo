@@ -29,6 +29,10 @@ const ClaimPlatformWhatsApp = "whatsapp"
 // link sent to the bot.
 const ClaimPlatformTikTok = "tiktok"
 
+// ClaimPlatformInstagram is the platform value of claims that came from an
+// Instagram Reel link sent to the bot.
+const ClaimPlatformInstagram = "instagram"
+
 // ClaimCitation is one piece of knowledge-base evidence the judge cited for a
 // claim's verdict. It is stored inside Claim.Citations as JSON.
 type ClaimCitation struct {

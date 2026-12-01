@@ -28,6 +28,7 @@
 		whatsapp: { label: PLATFORM_SHORT_LABEL.whatsapp, color: 'var(--platform-whatsapp)' },
 		facebook: { label: PLATFORM_SHORT_LABEL.facebook, color: 'var(--platform-facebook)' },
 		tiktok: { label: PLATFORM_SHORT_LABEL.tiktok, color: 'var(--platform-tiktok)' },
+		instagram: { label: PLATFORM_SHORT_LABEL.instagram, color: 'var(--platform-instagram)' },
 		x: { label: PLATFORM_SHORT_LABEL.x, color: 'var(--platform-x)' },
 		other: { label: PLATFORM_SHORT_LABEL.other, color: 'var(--platform-other)' }
 	} satisfies Record<Platform, { label: string; color: string }> & Chart.ChartConfig;

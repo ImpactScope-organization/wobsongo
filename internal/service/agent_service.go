@@ -264,7 +264,7 @@ func (s *AgentService) answerTurn(
 }
 
 // HandleInboundMessage processes inbound WhatsApp messages, routing
-// TikTok and Instagram Reel URLs to the extraction pipeline and all other
+// TikTok, Instagram, and Facebook Reel URLs to the extraction pipeline and all other
 // messages to the agent.
 func (s *AgentService) HandleInboundMessage(
 	ctx context.Context,
@@ -311,7 +311,7 @@ func (s *AgentService) HandleInboundMessage(
 	return &dto.AgentInboundResponse{Status: dto.StatusProcessing, JobID: extractionID}, nil
 }
 
-// triggerVideoExtraction starts the extraction of a TikTok or Instagram
+// triggerVideoExtraction starts the extraction of a TikTok, Facebook or Instagram
 // video link. A link the pipeline rejects is answered right away, and the
 // explanation is stored in the conversation history.
 func (s *AgentService) triggerVideoExtraction(

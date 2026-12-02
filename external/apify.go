@@ -26,7 +26,7 @@ type Dispatcher struct {
 }
 
 // NewDispatcher is a constructor for Dispatcher.
-// It initializes the struct with the provided API token and Actor IDs for TikTok and Instagram.
+// It initializes the struct with the provided API token and Actor IDs for TikTok, Instagram and Facebook.
 func NewDispatcher(apiToken, tiktokActorID, igActorID, fbActorID string) *Dispatcher {
 	return &Dispatcher{
 		apiToken:      apiToken,

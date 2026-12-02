@@ -35,7 +35,7 @@ const (
 		"likesCount,videoPlayCount,timestamp,displayUrl,videoUrl,audioUrl," +
 		"ownerUsername,ownerFullName,errorDescription"
 
-	// facebookDatasetFields limits the dataset items to the fields the bot uses
+	// facebookDatasetFields limits the dataset items to the fields the bot uses.
 	facebookDatasetFields = "reel,enrich,_metadata,derived"
 )
 

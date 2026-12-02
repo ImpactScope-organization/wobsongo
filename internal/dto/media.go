@@ -19,7 +19,7 @@ const (
 // ExtractionRequest represents the payload required to trigger a media extraction.
 // We strictly define the types as strings and enforce validation rules.
 type ExtractionRequest struct {
-	// TargetURL is the link to the video (e.g., TikTok or Instagram reels).
+	// TargetURL is the link to the video (e.g., TikTok, Instagram, or Facebook reels).
 	TargetURL string `json:"target_url" validate:"required,url"`
 
 	// WebhookURL is the endpoint Apify will call once the process is complete.

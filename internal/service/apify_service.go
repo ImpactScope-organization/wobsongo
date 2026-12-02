@@ -34,6 +34,9 @@ const (
 	instagramDatasetFields = "inputUrl,id,type,productType,shortCode,caption,hashtags," +
 		"likesCount,videoPlayCount,timestamp,displayUrl,videoUrl,audioUrl," +
 		"ownerUsername,ownerFullName,errorDescription"
+
+	// facebookDatasetFields limits the dataset items to the fields the bot uses
+	facebookDatasetFields = "reel,enrich,_metadata,derived"
 )
 
 type ApifyService struct {
@@ -70,10 +73,14 @@ func NewApifyService(
 // rejectedLinkMessage is the explanation sent to the user for a link the
 // pipeline cannot process.
 func rejectedLinkMessage(err error) string {
-	if errors.Is(err, ErrNotInstagramReel) {
+	switch {
+	case errors.Is(err, ErrNotInstagramReel):
 		return internal.MsgNotInstagramReel
+	case errors.Is(err, ErrNotFacebookVideo):
+		return internal.MsgNotFacebookVideo
+	default:
+		return internal.MsgUnsupportedVideoLink
 	}
-	return internal.MsgUnsupportedVideoLink
 }
 
 // TriggerExtraction handles two request shapes: a video URL (transcribe ->
@@ -206,6 +213,10 @@ func (s *ApifyService) ProcessWebhook(
 		return s.processInstagramDataset(ctx, datasetID, extractionID, jid, messageID, viaAgent)
 	}
 
+	if platform == facebookPlatform {
+		return s.processFacebookDataset(ctx, datasetID, extractionID, jid, messageID, viaAgent)
+	}
+
 	// 1. Fetch dataset from Apify
 	items, err := s.FetchDataset(ctx, datasetID)
 	if err != nil {
@@ -225,6 +236,60 @@ func (s *ApifyService) ProcessWebhook(
 	}
 
 	return datasetID, nil
+}
+
+func (s *ApifyService) processFacebookDataset(
+	ctx context.Context,
+	datasetID string,
+	extractionID string,
+	jid string,
+	messageID string,
+	viaAgent bool,
+) (string, error) {
+	items, err := s.FetchFacebookDataset(ctx, datasetID)
+	if err != nil {
+		return "", fmt.Errorf("failed to fetch facebook dataset: %w", err)
+	}
+
+	err = s.videoService.ProcessAndSaveFacebookItems(
+		ctx,
+		items,
+		extractionID,
+		jid,
+		messageID,
+		viaAgent,
+	)
+	if err != nil {
+		if errors.Is(err, ErrNoFacebookVideo) {
+			err = fmt.Errorf("dataset %s: %w", datasetID, err)
+			internal.NotifyBotFailed(
+				ctx,
+				s.botClient,
+				componentApifyService,
+				extractionID,
+				err,
+				internal.MsgFacebookReelUnavailable,
+			)
+			return datasetID, nil
+		}
+		return "", fmt.Errorf("failed to save facebook items to database: %w", err)
+	}
+
+	return datasetID, nil
+}
+
+// FetchFacebookDataset fetches the Facebook dataset from Apify, limited to
+// the fields the bot uses.
+func (s *ApifyService) FetchFacebookDataset(
+	ctx context.Context,
+	datasetID string,
+) ([]dto.ApifyFacebookItem, error) {
+	var items []dto.ApifyFacebookItem
+	query := url.Values{"fields": {facebookDatasetFields}}
+	if err := s.fetchDatasetItems(ctx, datasetID, query, &items); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 func (s *ApifyService) processInstagramDataset(

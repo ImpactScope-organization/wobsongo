@@ -97,6 +97,68 @@ func TestParseVideoLink(t *testing.T) {
 			wantPlatform: instagramPlatform,
 			wantURL:      "https://www.instagram.com/share/reel/BAbc_12/",
 		},
+		{
+			name:         "facebook reel drops the query",
+			raw:          "https://www.facebook.com/reel/2459817381212319?s=yWDuG2&fs=e",
+			wantPlatform: facebookPlatform,
+			wantURL:      "https://www.facebook.com/reel/2459817381212319",
+		},
+		{
+			name:         "facebook reel on mobile host",
+			raw:          "https://m.facebook.com/reel/2459817381212319/",
+			wantPlatform: facebookPlatform,
+			wantURL:      "https://www.facebook.com/reel/2459817381212319",
+		},
+		{
+			name:         "facebook share link for a reel",
+			raw:          "https://www.facebook.com/share/v/1Q5KFSKiuJ/",
+			wantPlatform: facebookPlatform,
+			wantURL:      "https://www.facebook.com/share/v/1Q5KFSKiuJ/",
+		},
+		{
+			name:         "facebook share reel link without trailing slash",
+			raw:          "https://facebook.com/share/r/1AbC_d/?mibextid=abc",
+			wantPlatform: facebookPlatform,
+			wantURL:      "https://www.facebook.com/share/r/1AbC_d/",
+		},
+		{
+			name:         "facebook watch link",
+			raw:          "https://www.facebook.com/watch/?v=123456789&t=5",
+			wantPlatform: facebookPlatform,
+			wantURL:      "https://www.facebook.com/watch/?v=123456789",
+		},
+		{
+			name:         "facebook page video",
+			raw:          "https://www.facebook.com/somepage/videos/123456789/",
+			wantPlatform: facebookPlatform,
+			wantURL:      "https://www.facebook.com/watch/?v=123456789",
+		},
+		{
+			name:         "fb.watch short link",
+			raw:          "https://fb.watch/abc_DEF1/",
+			wantPlatform: facebookPlatform,
+			wantURL:      "https://fb.watch/abc_DEF1/",
+		},
+		{
+			name:    "facebook share post is not a video",
+			raw:     "https://www.facebook.com/share/p/1AbC_d/",
+			wantErr: ErrNotFacebookVideo,
+		},
+		{
+			name:    "facebook page is not a video",
+			raw:     "https://www.facebook.com/nike",
+			wantErr: ErrNotFacebookVideo,
+		},
+		{
+			name:    "facebook watch without a video id",
+			raw:     "https://www.facebook.com/watch/",
+			wantErr: ErrNotFacebookVideo,
+		},
+		{
+			name:    "facebook name only in the host suffix",
+			raw:     "https://notfacebook.com/reel/123",
+			wantErr: ErrUnsupportedVideoLink,
+		},
 	}
 
 	for _, tt := range tests {

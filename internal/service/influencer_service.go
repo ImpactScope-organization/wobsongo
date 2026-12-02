@@ -45,6 +45,7 @@ func NewInfluencerService(
 const (
 	tiktokPlatform    = "tiktok"
 	instagramPlatform = "instagram"
+	facebookPlatform  = "facebook"
 )
 
 // InfluencerMonitorResult summarizes one influencer's check-for-new-videos run.

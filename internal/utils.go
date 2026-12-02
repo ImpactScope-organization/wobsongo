@@ -16,9 +16,11 @@ const (
 	MsgTranscribing         = "📝 La vidéo est en cours de transcription..."
 	MsgEmptyAnswer          = "Désolé, je n'ai pas pu vérifier cela pour le moment. Peux-tu reformuler ta question ?"
 	MsgNotInstagramReel     = "Ce lien Instagram ne pointe pas vers un Reel. Envoie-moi le lien d'un Reel Instagram (il contient /reel/) pour que je vérifie la vidéo."
-	MsgUnsupportedVideoLink = "Désolé, je peux seulement traiter les liens de vidéos TikTok " +
-		"et de Reels Instagram. Envoie-moi un de ces liens si tu veux que je vérifie la vidéo."
+	MsgNotFacebookVideo     = "Ce lien Facebook ne pointe pas vers une vidéo ou un Reel. Envoie-moi le lien d'un Reel ou d'une vidéo Facebook pour que je vérifie la vidéo."
+	MsgUnsupportedVideoLink = "Désolé, je peux seulement traiter les liens de vidéos TikTok, " +
+		"de Reels Instagram et de vidéos Facebook. Envoie-moi un de ces liens si tu veux que je vérifie la vidéo."
 	MsgInstagramReelUnavailable = "Je n'ai pas pu récupérer ce Reel Instagram. Il est peut-être privé ou supprimé. Vérifie le lien et renvoie-le-moi."
+	MsgFacebookReelUnavailable  = "Je n'ai pas pu récupérer cette vidéo Facebook. Elle est peut-être privée ou supprimée. Vérifie le lien et renvoie-le-moi."
 )
 
 // notifyBotFailed sends a failed NotifyExtractDone callback to the bot.

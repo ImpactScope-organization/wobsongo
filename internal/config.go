@@ -166,6 +166,9 @@ type ApifyConfig struct {
 
 	// IGActorID is the Apify Actor ID used for Instagram media extraction.
 	IGActorID string `json:"ig_actor_id"`
+
+	// FBActorID is the Apify Actor ID used for Facebook Reel extraction.
+	FBActorID string `json:"fb_actor_id"`
 }
 
 // InfluencerMonitorConfig holds the configuration for the influencer
@@ -783,6 +786,7 @@ func NewConfig(envs ...string) *Config {
 		Token:         getEnv("APIFY_API_TOKEN", ""),
 		TikTokActorID: getEnv("APIFY_TIKTOK_ACTOR_ID", ""),
 		IGActorID:     getEnv("APIFY_IG_ACTOR_ID", ""),
+		FBActorID:     getEnv("APIFY_FB_ACTOR_ID", ""),
 	}
 
 	// Parse ASR configuration

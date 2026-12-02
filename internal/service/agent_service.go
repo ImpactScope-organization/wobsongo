@@ -21,10 +21,10 @@ import (
 
 var (
 	bareURLRegex = regexp.MustCompile(
-		`^\s*(https?://(?:(?:www\.)?(?:vt\.)?tiktok\.com|(?:www\.|m\.)?instagram\.com)/\S+)\s*$`,
+		`^\s*(https?://(?:(?:www\.)?(?:vt\.)?tiktok\.com|(?:www\.|m\.)?instagram\.com|(?:www\.|m\.|web\.|mbasic\.)?facebook\.com|fb\.watch)/\S+)\s*$`,
 	)
 	embeddedURLRegex = regexp.MustCompile(
-		`https?://(?:(?:www\.)?(?:vt\.)?tiktok\.com|(?:www\.|m\.)?instagram\.com)/\S+`,
+		`https?://(?:(?:www\.)?(?:vt\.)?tiktok\.com|(?:www\.|m\.)?instagram\.com|(?:www\.|m\.|web\.|mbasic\.)?facebook\.com|fb\.watch)/\S+`,
 	)
 	anyURLRegex = regexp.MustCompile(`https?://\S+`)
 )

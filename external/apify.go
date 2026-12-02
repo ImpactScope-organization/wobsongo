@@ -21,16 +21,18 @@ type Dispatcher struct {
 	apiToken      string
 	tiktokActorID string
 	igActorID     string
+	fbActorID     string
 	httpClient    *http.Client
 }
 
 // NewDispatcher is a constructor for Dispatcher.
 // It initializes the struct with the provided API token and Actor IDs for TikTok and Instagram.
-func NewDispatcher(apiToken, tiktokActorID, igActorID string) *Dispatcher {
+func NewDispatcher(apiToken, tiktokActorID, igActorID, fbActorID string) *Dispatcher {
 	return &Dispatcher{
 		apiToken:      apiToken,
 		tiktokActorID: actorPathID(tiktokActorID),
 		igActorID:     actorPathID(igActorID),
+		fbActorID:     actorPathID(fbActorID),
 		httpClient: &http.Client{
 			Timeout: 10 * time.Second,
 		},
@@ -58,6 +60,16 @@ type igApifyInput struct {
 	DirectURLs   []string `json:"directUrls"`
 	ResultsType  string   `json:"resultsType"`
 	ResultsLimit int      `json:"resultsLimit"`
+}
+
+// fbApifyInput defines the payload for unseenuser/fb-reels, scraping one
+// Reel by its URL.
+type fbApifyInput struct {
+	StartURLs           []string `json:"startUrls"`
+	MaxReels            int      `json:"maxReels"`
+	EnrichReelDetails   bool     `json:"enrichReelDetails"`
+	FetchTranscript     bool     `json:"fetchTranscript"`
+	EnrichAuthorProfile bool     `json:"enrichAuthorProfile"`
 }
 
 // apifyWebhook is the internal strict DTO for the Apify webhook configuration.
@@ -109,8 +121,28 @@ func (d *Dispatcher) TriggerAudioExtraction(ctx context.Context, req dto.Extract
 			return fmt.Errorf("failed to marshal ig apify payload: %w", err)
 		}
 
+	case strings.Contains(req.TargetURL, "facebook.com") ||
+		strings.Contains(req.TargetURL, "fb.watch"):
+		if d.fbActorID == "" {
+			return errors.New("facebook actor id is not configured (APIFY_FB_ACTOR_ID)")
+		}
+		actorID = d.fbActorID
+
+		input := fbApifyInput{
+			StartURLs:           []string{req.TargetURL},
+			MaxReels:            1,
+			EnrichReelDetails:   true,
+			FetchTranscript:     false,
+			EnrichAuthorProfile: false,
+		}
+
+		payloadBytes, err = json.Marshal(input)
+		if err != nil {
+			return fmt.Errorf("failed to marshal fb apify payload: %w", err)
+		}
+
 	default:
-		return errors.New("unsupported platform: only TikTok and Instagram are supported")
+		return errors.New("unsupported platform: only TikTok, Instagram and Facebook are supported")
 	}
 
 	// 1. Prepare the webhook configuration for Apify API

@@ -52,7 +52,7 @@ type Video struct {
 	// ID is the unique identifier for the video record.
 	ID uuid.UUID `json:"id" validate:"required" format:"uuid"`
 
-	// VideoURL is the link to the video (e.g., TikTok or Instagram reels).
+	// VideoURL is the link to the video (e.g., TikTok, Instagram, Facebook reels).
 	VideoURL string `db:"video_url" json:"video_url"`
 
 	// AuthorUsername is the username of the content creator.
@@ -82,7 +82,7 @@ type Video struct {
 	// TranscriptionText is the text extracted from the video.
 	TranscriptionText *string `db:"transcription_text" json:"transcription_text"`
 
-	// VideoType indicates the type of video (e.g., TikTok, Instagram).
+	// VideoType indicates the type of video (e.g., TikTok, Instagram, Facebook).
 	VideoType string `db:"video_type" json:"video_type"`
 
 	// Hashtags contains the list of hashtags extracted from the video.

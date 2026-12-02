@@ -44,6 +44,7 @@ var serveCmd = &cobra.Command{
 			config.ApifyConfig.Token,
 			config.ApifyConfig.TikTokActorID,
 			config.ApifyConfig.IGActorID,
+			config.ApifyConfig.FBActorID,
 		)
 
 		botClient := external.NewBotClient(

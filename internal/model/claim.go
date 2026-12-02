@@ -33,6 +33,10 @@ const ClaimPlatformTikTok = "tiktok"
 // Instagram Reel link sent to the bot.
 const ClaimPlatformInstagram = "instagram"
 
+// ClaimPlatformFacebook is the platform value of claims that came from a
+// Facebook Reel or video link sent to the bot.
+const ClaimPlatformFacebook = "facebook"
+
 // ClaimCitation is one piece of knowledge-base evidence the judge cited for a
 // claim's verdict. It is stored inside Claim.Citations as JSON.
 type ClaimCitation struct {

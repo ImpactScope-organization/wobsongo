@@ -106,13 +106,15 @@ func parseInstagramLink(u *url.URL) (videoLink, error) {
 // links itself, so those only get their query and fragment dropped.
 func parseFacebookLink(host string, u *url.URL) (videoLink, error) {
 	if host == "fb.watch" {
-		if m := facebookShortPathRegex.FindStringSubmatch(u.Path); m != nil {
-			return videoLink{
-				platform: facebookPlatform,
-				url:      "https://fb.watch/" + m[1] + "/",
-			}, nil
+		m := facebookShortPathRegex.FindStringSubmatch(u.Path)
+		if m == nil {
+			return videoLink{}, ErrNotFacebookVideo
 		}
-		return videoLink{}, ErrNotFacebookVideo
+
+		return videoLink{
+			platform: facebookPlatform,
+			url:      "https://fb.watch/" + m[1] + "/",
+		}, nil
 	}
 
 	if m := facebookSharePathRegex.FindStringSubmatch(u.Path); m != nil {
@@ -130,13 +132,15 @@ func parseFacebookLink(host string, u *url.URL) (videoLink, error) {
 	}
 
 	if strings.TrimSuffix(u.Path, "/") == "/watch" {
-		if id := u.Query().Get("v"); facebookNumericIDRegex.MatchString(id) {
-			return videoLink{
-				platform: facebookPlatform,
-				url:      "https://www.facebook.com/watch/?v=" + id,
-			}, nil
+		id := u.Query().Get("v")
+		if !facebookNumericIDRegex.MatchString(id) {
+			return videoLink{}, ErrNotFacebookVideo
 		}
-		return videoLink{}, ErrNotFacebookVideo
+
+		return videoLink{
+			platform: facebookPlatform,
+			url:      "https://www.facebook.com/watch/?v=" + id,
+		}, nil
 	}
 
 	if m := facebookVideoPathRegex.FindStringSubmatch(u.Path); m != nil {

@@ -49,6 +49,25 @@ type ApifyService struct {
 	baseWebhookURL string
 }
 
+// reelDataset holds what differs between platforms when processing the
+// dataset of a finished Apify run.
+type reelDataset[T any] struct {
+	// name is the platform name used in error messages.
+	name string
+
+	// fetch reads the dataset items.
+	fetch func(ctx context.Context, datasetID string) ([]T, error)
+
+	// save stores the items and enqueues their transcription.
+	save func(ctx context.Context, items []T) error
+
+	// errNone is returned by save when no item was usable.
+	errNone error
+
+	// noneMsg is the message sent to the user in that case.
+	noneMsg string
+}
+
 // NewApifyService creates a new ApifyService.
 func NewApifyService(
 	apifyRepo data.ApifyRepoer,
@@ -246,36 +265,17 @@ func (s *ApifyService) processFacebookDataset(
 	messageID string,
 	viaAgent bool,
 ) (string, error) {
-	items, err := s.FetchFacebookDataset(ctx, datasetID)
-	if err != nil {
-		return "", fmt.Errorf("failed to fetch facebook dataset: %w", err)
-	}
-
-	err = s.videoService.ProcessAndSaveFacebookItems(
-		ctx,
-		items,
-		extractionID,
-		jid,
-		messageID,
-		viaAgent,
-	)
-	if err != nil {
-		if errors.Is(err, ErrNoFacebookVideo) {
-			err = fmt.Errorf("dataset %s: %w", datasetID, err)
-			internal.NotifyBotFailed(
-				ctx,
-				s.botClient,
-				componentApifyService,
-				extractionID,
-				err,
-				internal.MsgFacebookReelUnavailable,
+	return processReelDataset(ctx, s, datasetID, extractionID, reelDataset[dto.ApifyFacebookItem]{
+		name:  facebookPlatform,
+		fetch: s.FetchFacebookDataset,
+		save: func(ctx context.Context, items []dto.ApifyFacebookItem) error {
+			return s.videoService.ProcessAndSaveFacebookItems(
+				ctx, items, extractionID, jid, messageID, viaAgent,
 			)
-			return datasetID, nil
-		}
-		return "", fmt.Errorf("failed to save facebook items to database: %w", err)
-	}
-
-	return datasetID, nil
+		},
+		errNone: ErrNoFacebookVideo,
+		noneMsg: internal.MsgFacebookReelUnavailable,
+	})
 }
 
 // FetchFacebookDataset fetches the Facebook dataset from Apify, limited to
@@ -300,36 +300,17 @@ func (s *ApifyService) processInstagramDataset(
 	messageID string,
 	viaAgent bool,
 ) (string, error) {
-	items, err := s.FetchInstagramDataset(ctx, datasetID)
-	if err != nil {
-		return "", fmt.Errorf("failed to fetch instagram dataset: %w", err)
-	}
-
-	err = s.videoService.ProcessAndSaveInstagramItems(
-		ctx,
-		items,
-		extractionID,
-		jid,
-		messageID,
-		viaAgent,
-	)
-	if err != nil {
-		if errors.Is(err, ErrNoInstagramVideo) {
-			err = fmt.Errorf("dataset %s: %w", datasetID, err)
-			internal.NotifyBotFailed(
-				ctx,
-				s.botClient,
-				componentApifyService,
-				extractionID,
-				err,
-				internal.MsgInstagramReelUnavailable,
+	return processReelDataset(ctx, s, datasetID, extractionID, reelDataset[dto.ApifyInstagramItem]{
+		name:  instagramPlatform,
+		fetch: s.FetchInstagramDataset,
+		save: func(ctx context.Context, items []dto.ApifyInstagramItem) error {
+			return s.videoService.ProcessAndSaveInstagramItems(
+				ctx, items, extractionID, jid, messageID, viaAgent,
 			)
-			return datasetID, nil
-		}
-		return "", fmt.Errorf("failed to save instagram items to database: %w", err)
-	}
-
-	return datasetID, nil
+		},
+		errNone: ErrNoInstagramVideo,
+		noneMsg: internal.MsgInstagramReelUnavailable,
+	})
 }
 
 // FetchDataset fetches the TikTok dataset from Apify using the provided datasetID.
@@ -398,4 +379,39 @@ func (s *ApifyService) fetchDatasetItems(
 	}
 
 	return nil
+}
+
+// processReelDataset fetches and saves the dataset of a finished run. When
+// the dataset holds no usable video, the user is told so and the webhook is
+// still acknowledged, since Apify retrying it would not change the outcome.
+func processReelDataset[T any](
+	ctx context.Context,
+	s *ApifyService,
+	datasetID string,
+	extractionID string,
+	ds reelDataset[T],
+) (string, error) {
+	items, err := ds.fetch(ctx, datasetID)
+	if err != nil {
+		return "", fmt.Errorf("failed to fetch %s dataset: %w", ds.name, err)
+	}
+
+	err = ds.save(ctx, items)
+	if err != nil {
+		if errors.Is(err, ds.errNone) {
+			err = fmt.Errorf("dataset %s: %w", datasetID, err)
+			internal.NotifyBotFailed(
+				ctx,
+				s.botClient,
+				componentApifyService,
+				extractionID,
+				err,
+				ds.noneMsg,
+			)
+			return datasetID, nil
+		}
+		return "", fmt.Errorf("failed to save %s items to database: %w", ds.name, err)
+	}
+
+	return datasetID, nil
 }
